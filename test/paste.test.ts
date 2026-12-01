@@ -19,6 +19,10 @@ const makeOverlay = (messages?: any[], overrides: Record<string, unknown> = {}) 
 
 const tick = () => new Promise<void>((r) => setTimeout(r, 0));
 
+// The right-click paste guard reads TERM_PROGRAM; the suite must not depend on
+// the terminal the tests run in (e.g. `bun test` from a vscode terminal).
+delete process.env.TERM_PROGRAM;
+
 /** 1-based screen row of the editor's single content line. */
 function editorRow(overlay: SideChatOverlayType): number {
   const g = (overlay as any).geometry as {
@@ -230,5 +234,43 @@ describe("side-chat-overlay.ts right-click paste (#7)", () => {
     overlay.handleInput("\x1bv"); // legacy Alt+V: ESC + v
     await tick();
     expect((overlay as any).editor.getText()).toBe("alt");
+  });
+});
+
+describe("right-click paste guard on self-pasting terminals (pi #12406)", () => {
+  test("vscode: right-click does not synthesize a second paste", async () => {
+    process.env.TERM_PROGRAM = "vscode";
+    const overlay = makeOverlay();
+    setClipboardReadResult("hello");
+    rightClick(overlay, editorRow(overlay));
+    await tick();
+    expect((overlay as any).editor.getText()).toBe("");
+  });
+
+  test("tabby: right-click does not synthesize a second paste", async () => {
+    process.env.TERM_PROGRAM = "Tabby";
+    const overlay = makeOverlay();
+    setClipboardReadResult("hello");
+    rightClick(overlay, editorRow(overlay));
+    await tick();
+    expect((overlay as any).editor.getText()).toBe("");
+  });
+
+  test("other terminals keep the synthetic right-click paste", async () => {
+    process.env.TERM_PROGRAM = "xterm";
+    const overlay = makeOverlay();
+    setClipboardReadResult("hello");
+    rightClick(overlay, editorRow(overlay));
+    await tick();
+    expect((overlay as any).editor.getText()).toBe("hello");
+  });
+
+  test("vscode: the keyboard binding still pastes (guard is mouse-only)", async () => {
+    process.env.TERM_PROGRAM = "vscode";
+    const overlay = makeOverlay();
+    setClipboardReadResult("hello");
+    overlay.handleInput("\x16"); // raw Ctrl+V terminal byte
+    await tick();
+    expect((overlay as any).editor.getText()).toBe("hello");
   });
 });

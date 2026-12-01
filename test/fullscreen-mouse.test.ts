@@ -23,6 +23,10 @@ const makeOverlay = (messages?: any[], overrides: Record<string, unknown> = {}) 
 
 const tick = () => new Promise<void>((r) => setTimeout(r, 0));
 
+// The right-click paste guard reads TERM_PROGRAM; the suite must not depend on
+// the terminal the tests run in (see paste.test.ts).
+delete process.env.TERM_PROGRAM;
+
 /**
  * Build a pi mouse event. Tests pass SGR-style 1-based rows/cols (the
  * regular-mode suites' convention); TuiMouseEvent coordinates are 0-based

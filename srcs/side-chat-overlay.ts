@@ -139,6 +139,18 @@ const COPIED_STATUS_CLEAR_MS = 1200;
 const PASTE_FAILED_STATUS = "Clipboard read failed";
 const PASTE_EMPTY_STATUS = "Clipboard is empty";
 const PASTE_STATUS_CLEAR_MS = 1200;
+
+// Terminals that forward the right-click to mouse-tracking apps and also paste
+// the clipboard themselves (transcribed from pi-tui's tui-alt-screen, #12406):
+// a synthetic paste from the gesture path would duplicate theirs.
+const RIGHT_CLICK_PASTING_TERMINALS = new Set(["vscode", "tabby"]);
+
+function terminalPastesOnRightClick(): boolean {
+  const termProgram = process.env.TERM_PROGRAM?.toLowerCase();
+  return (
+    termProgram !== undefined && RIGHT_CLICK_PASTING_TERMINALS.has(termProgram)
+  );
+}
 const NO_ASSISTANT_MESSAGE_STATUS = "No assistant message to copy yet";
 /** Alt+Shift+C hint when the input editor is empty (issue #23). */
 const INPUT_EMPTY_STATUS = "Input is empty";
@@ -314,6 +326,9 @@ export class SideChatOverlay implements Component, Focusable {
         void this.copySelectionToClipboard();
         break;
       case "paste":
+        // vscode/Tabby already paste on right-click; the keyboard binding
+        // (Ctrl+V/Alt+V) stays unguarded.
+        if (terminalPastesOnRightClick()) break;
         void this.pasteFromClipboard();
         break;
     }
