@@ -1,5 +1,22 @@
 # Changelog
 
+
+## [1.7.6] - 2026-12-01
+
+### Features
+
+- Sync to pi 1.7.0: devDependencies bumped to `^1.7.0`; import surface and internal mirrors re-verified against the new dist.
+
+### Fixes
+
+- Thirteen new retryable provider-failure wordings retry in the side chat (admission ceiling, Qwen/Codex rate spikes, Cloudflare 525, provider temporarily unavailable, Anthropic `api_error` events, OpenRouter/Mistral `finish_reason: "error"`, empty responses, SSE error frames, "repeat the request later") — matching pi-ai 1.7.0's tables.
+- `request_too_large` overflow detection now uses word boundaries, so the same text embedded in a longer identifier no longer misclassifies as context overflow (#12438).
+- Right-click paste no longer double-pastes on vscode and Tabby terminals, which paste the clipboard themselves (pi #12406); the `Ctrl+V`/`Alt+V` bindings are unaffected.
+
+### Docs-Chore
+
+- Compatibility notes in README pin pi 1.7.0.
+- Add ADR 0020 (pi 1.7.0 sync) and ADR 0021 (right-click paste guard).
 ## [1.7.5] - 2026-11-21
 
 ### Features
