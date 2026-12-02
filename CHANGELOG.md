@@ -1,5 +1,10 @@
 # Changelog
 
+## [1.7.7] - 2026-12-02
+
+### Fixes
+
+- Read-only-lane violations now count once per assistant response, not once per tool call: a single response with several parallel absent-tool calls (e.g. two `bash` attempts while answering "explain this command") no longer aborts the turn before any lane reminder reaches the model — the escalated abort now fires only after a second response that still goes out of lane despite the injected base reminder.
 
 ## [1.7.6] - 2026-12-01
 
