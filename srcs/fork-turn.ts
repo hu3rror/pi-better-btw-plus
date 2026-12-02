@@ -88,6 +88,14 @@ export class ForkTurnRunner {
   private readonly forkBoundaryIndex: number;
 
   private laneViolations = 0;
+  /**
+   * Violations count once per assistant response: one response can carry
+   * several parallel out-of-lane calls, and counting each would abort the turn
+   * before any reminder reached the model. Resets on every assistant
+   * message_end — the next response is the first produced with the reminder
+   * injected, so a second count there is a fair second strike.
+   */
+  private laneViolationCountedForResponse = false;
   private pendingReminder: string | null = null;
   private abortAfterInject = false;
   /** Per-turn retry cancellation (D9): cancel() aborts this so the backoff wait stops. */
@@ -124,6 +132,7 @@ export class ForkTurnRunner {
     if (!trimmed || this.running) return;
 
     this.laneViolations = 0;
+    this.laneViolationCountedForResponse = false;
     this.pendingReminder = null;
     this.abortAfterInject = false;
 
@@ -208,6 +217,7 @@ export class ForkTurnRunner {
       return;
     }
     if (event.type === "message_end") {
+      if (event.message.role === "assistant") this.laneViolationCountedForResponse = false;
       this.emit({ kind: "messages", messages: [...this.agent.state.messages] });
       return;
     }
@@ -222,8 +232,10 @@ export class ForkTurnRunner {
       if (
         this.options.isReadOnlyLane() &&
         event.isError &&
-        !this.options.isReadOnlyTool(event.toolName)
+        !this.options.isReadOnlyTool(event.toolName) &&
+        !this.laneViolationCountedForResponse
       ) {
+        this.laneViolationCountedForResponse = true;
         this.registerLaneViolation(event.toolName);
       }
     }

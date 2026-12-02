@@ -54,14 +54,15 @@ function makeFakeAgent(behaviors: AgentBehavior[]) {
         stopReason: "error",
         errorMessage: behavior.errorMessage,
       });
-      if (!behavior.noMessageEnd) emit({ type: "message_end" });
+      if (!behavior.noMessageEnd)
+        emit({ type: "message_end", message: state.messages[state.messages.length - 1] });
     } else {
       state.messages.push({
         role: "assistant",
         content: [{ type: "text", text: behavior.text ?? "ok" }],
         stopReason: "stop",
       });
-      emit({ type: "message_end" });
+      emit({ type: "message_end", message: state.messages[state.messages.length - 1] });
     }
   };
 
@@ -183,6 +184,10 @@ describe("side-chat-overlay smoke (#11, T2)", () => {
     await tick();
 
     fake.emit({ type: "tool_execution_end", toolName: "bash", isError: true });
+    fake.emit({
+      type: "message_end",
+      message: { role: "assistant", content: [], stopReason: "stop" },
+    });
     fake.emit({ type: "tool_execution_end", toolName: "bash", isError: true });
 
     const frame = frameText(overlay);

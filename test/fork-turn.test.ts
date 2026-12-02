@@ -387,6 +387,10 @@ describe("fork-turn: lane enforcement (T1)", () => {
     const run = runner.run("hi");
     await tick();
     f.emit({ type: "tool_execution_end", toolName: "bash", isError: true });
+    f.emit({
+      type: "message_end",
+      message: { role: "assistant", content: [], stopReason: "stop" },
+    });
     f.emit({ type: "tool_execution_end", toolName: "bash", isError: true });
     f.releaseHeld();
     await run;
@@ -404,6 +408,34 @@ describe("fork-turn: lane enforcement (T1)", () => {
     expect(f.aborted).toBe(true);
   });
 
+  test("several out-of-lane calls in one assistant response count once: base reminder, no abort", async () => {
+    const fake = makeFakeAgent([{ kind: "succeed", text: "ok" }]);
+    fake.holdNext();
+    const { runner, phases, fake: f } = makeHarness(fake, {
+      isReadOnlyLane: () => true,
+      isReadOnlyTool: () => false,
+    });
+
+    const run = runner.run("hi");
+    await tick();
+    f.emit({
+      type: "message_end",
+      message: { role: "assistant", content: [], stopReason: "stop" },
+    });
+    f.emit({ type: "tool_execution_end", toolName: "bash", isError: true });
+    f.emit({ type: "tool_execution_end", toolName: "bash", isError: true });
+    f.releaseHeld();
+    await run;
+    await tick();
+
+    expect(lanes(phases).map((l) => l.count)).toEqual([1]);
+    expect(lanes(phases).map((l) => l.escalated)).toEqual([false]);
+    const injected = (f.lastContext ?? []).filter((m: any) => m.role === "user");
+    expect(
+      injected.some((m: any) => m.content.includes("base reminder for bash")),
+    ).toBe(true);
+    expect(f.aborted).toBe(false);
+  });
   test("per-turn lane state resets at the top of run()", async () => {
     const fake = makeFakeAgent([{ kind: "succeed" }, { kind: "succeed" }]);
     fake.holdNext();
@@ -415,6 +447,10 @@ describe("fork-turn: lane enforcement (T1)", () => {
     const first = runner.run("first");
     await tick();
     f.emit({ type: "tool_execution_end", toolName: "bash", isError: true });
+    f.emit({
+      type: "message_end",
+      message: { role: "assistant", content: [], stopReason: "stop" },
+    });
     f.emit({ type: "tool_execution_end", toolName: "bash", isError: true });
     f.releaseHeld();
     await first;
