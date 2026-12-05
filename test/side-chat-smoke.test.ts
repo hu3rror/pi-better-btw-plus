@@ -215,4 +215,23 @@ describe("side-chat-overlay smoke (#11, T2)", () => {
     expect(waiting).toContain("Retrying (1/3)");
     expect(waiting).not.toContain("[Assistant]: partial reply");
   });
+
+  test("plumbs the overlay's onUsage into the runner options (appendUsage adoption)", () => {
+    const fake = makeFakeAgent([]);
+    const onUsage = () => {};
+    let captured: ForkTurnRunnerOptions | undefined;
+    const overlay = sharedMakeOverlay(SideChatOverlay, [], {
+      onUsage,
+      runnerFactory: (runnerOptions: ForkTurnRunnerOptions) => {
+        captured = runnerOptions;
+        return new ForkTurnRunner({
+          ...runnerOptions,
+          agentFactory: () => fake as unknown as Agent,
+        });
+      },
+    });
+
+    expect(overlay).toBeDefined();
+    expect(captured?.onUsage).toBe(onUsage);
+  });
 });

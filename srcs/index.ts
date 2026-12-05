@@ -276,6 +276,7 @@ export default function sideChatExtension(pi: ExtensionAPI) {
             readOnlyExtensionAllowlist: config.readOnlyExtensionAllowlist,
             features: config.features,
             retryPolicy,
+            onUsage: (record) => pi.appendUsage({ kind: "btw", ...record }),
             onOverlapWarning: (path) => showOverlapWarning(ctx.ui, path),
             onBackground: () => {
               // Defer past the current input dispatch: hiding synchronously

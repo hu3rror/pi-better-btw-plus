@@ -56,6 +56,10 @@ export type TurnPhase =
   | { kind: "lane"; count: number; escalated: boolean; tool: string }
   | { kind: "turn-end" };
 
+type ForkAssistantMessage = Extract<AgentMessage, { role: "assistant" }>;
+/** `pi.appendUsage()`'s record fields, mirrored so the runner stays free of pi-runtime imports. */
+export type ForkUsageRecord = Pick<ForkAssistantMessage, "provider" | "model" | "usage">;
+
 export interface ForkTurnRunnerOptions {
   /**
    * Agent construction config without the three lane hooks — the runner
@@ -74,6 +78,12 @@ export interface ForkTurnRunnerOptions {
   isReadOnlyLane: () => boolean;
   isReadOnlyTool: (name: string) => boolean;
   onPhase: (phase: TurnPhase) => void;
+  /**
+   * Per-assistant-response usage sink. Reports every assistant message,
+   * errored/aborted ones included — the footer sums them all, so parity
+   * requires reporting them all.
+   */
+  onUsage?: (record: ForkUsageRecord) => void;
   /** Test seam; defaults to constructing the real Agent. */
   agentFactory?: (options: AgentOptions) => Agent;
 }
@@ -217,7 +227,15 @@ export class ForkTurnRunner {
       return;
     }
     if (event.type === "message_end") {
-      if (event.message.role === "assistant") this.laneViolationCountedForResponse = false;
+      if (event.message.role === "assistant") {
+        this.laneViolationCountedForResponse = false;
+        const message = event.message;
+        this.options.onUsage?.({
+          provider: message.provider,
+          model: message.responseModel ?? message.model,
+          usage: message.usage,
+        });
+      }
       this.emit({ kind: "messages", messages: [...this.agent.state.messages] });
       return;
     }

@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import type { Agent, AgentOptions } from "@earendil-works/pi-agent-core";
-import { ForkTurnRunner, type TurnPhase } from "../srcs/fork-turn.ts";
+import { ForkTurnRunner, type ForkUsageRecord, type TurnPhase } from "../srcs/fork-turn.ts";
 import type { PromptPack } from "../srcs/prompt-pack.ts";
 import type { RetryPolicy } from "../srcs/retry.ts";
 
@@ -136,6 +136,7 @@ interface HarnessOptions {
   retryPolicy?: RetryPolicy;
   isReadOnlyLane?: () => boolean;
   isReadOnlyTool?: (name: string) => boolean;
+  onUsage?: (record: ForkUsageRecord) => void;
 }
 
 function makeHarness(fake: FakeAgent, options: HarnessOptions = {}) {
@@ -151,6 +152,7 @@ function makeHarness(fake: FakeAgent, options: HarnessOptions = {}) {
     isReadOnlyLane: options.isReadOnlyLane ?? (() => false),
     isReadOnlyTool: options.isReadOnlyTool ?? (() => true),
     onPhase: (phase) => phases.push(phase),
+    onUsage: options.onUsage,
     agentFactory: (agentOptions: AgentOptions) => {
       fake.setTransformContext(agentOptions.transformContext);
       return fake as unknown as Agent;
@@ -555,5 +557,121 @@ describe("fork-turn: getLastAssistantText", () => {
       { role: "assistant", content: [], stopReason: "error", errorMessage: "boom" },
     );
     expect(runner.getLastAssistantText()).toBe("boom");
+  });
+});
+
+
+describe("fork-turn: usage reporting (pi appendUsage adoption)", () => {
+  const makeUsage = (usage: Partial<ForkUsageRecord["usage"]> = {}) => ({
+    input: 10,
+    output: 20,
+    cacheRead: 5,
+    cacheWrite: 0,
+    totalTokens: 35,
+    cost: { input: 0.1, output: 0.2, cacheRead: 0.05, cacheWrite: 0, total: 0.35 },
+    ...usage,
+  });
+
+  test("assistant message_end reports a usage record", () => {
+    const records: ForkUsageRecord[] = [];
+    const fake = makeFakeAgent([]);
+    const { fake: f } = makeHarness(fake, {
+      onUsage: (record) => records.push(record),
+    });
+
+    f.emit({
+      type: "message_end",
+      message: {
+        role: "assistant",
+        content: [{ type: "text", text: "hi" }],
+        stopReason: "stop",
+        provider: "anthropic",
+        model: "claude-test",
+        usage: makeUsage(),
+      },
+    });
+
+    expect(records).toEqual([
+      {
+        provider: "anthropic",
+        model: "claude-test",
+        usage: makeUsage(),
+      },
+    ]);
+  });
+
+  test("a fallback-served response reports the responseModel, matching pi's cost attribution", () => {
+    const records: ForkUsageRecord[] = [];
+    const fake = makeFakeAgent([]);
+    const { fake: f } = makeHarness(fake, {
+      onUsage: (record) => records.push(record),
+    });
+
+    f.emit({
+      type: "message_end",
+      message: {
+        role: "assistant",
+        content: [],
+        stopReason: "stop",
+        provider: "openrouter",
+        model: "auto",
+        responseModel: "anthropic/claude-sonnet-4.5",
+        usage: {
+          input: 1,
+          output: 2,
+          cacheRead: 0,
+          cacheWrite: 0,
+          totalTokens: 3,
+          cost: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0, total: 0 },
+        },
+      },
+    });
+
+    expect(records[0]?.model).toBe("anthropic/claude-sonnet-4.5");
+  });
+
+  test("toolResult message_end reports no usage record", () => {
+    const records: ForkUsageRecord[] = [];
+    const fake = makeFakeAgent([]);
+    const { fake: f } = makeHarness(fake, {
+      onUsage: (record) => records.push(record),
+    });
+
+    f.emit({
+      type: "message_end",
+      message: {
+        role: "toolResult",
+        content: [],
+        toolCallId: "t1",
+        toolName: "read",
+        timestamp: 1,
+      },
+    });
+
+    expect(records).toEqual([]);
+  });
+
+  test("an errored assistant message reports usage too, and the messages phase still fires", () => {
+    const records: ForkUsageRecord[] = [];
+    const fake = makeFakeAgent([]);
+    const { phases, fake: f } = makeHarness(fake, {
+      onUsage: (record) => records.push(record),
+    });
+
+    f.emit({
+      type: "message_end",
+      message: {
+        role: "assistant",
+        content: [],
+        stopReason: "error",
+        errorMessage: "boom",
+        provider: "anthropic",
+        model: "claude-test",
+        usage: makeUsage(),
+      },
+    });
+
+    expect(records).toHaveLength(1);
+    expect(phaseKinds(phases)).toEqual(["messages"]);
   });
 });

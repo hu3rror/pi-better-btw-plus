@@ -37,6 +37,7 @@ import { forkSurgery } from "./fork-surgery.ts";
 import {
   ForkTurnRunner,
   type ForkTurnRunnerOptions,
+  type ForkUsageRecord,
   type TurnPhase,
 } from "./fork-turn.ts";
 import {
@@ -124,6 +125,7 @@ interface SideChatOverlayOptions {
    * the overlay renders.
    */
   runnerFactory?: (options: ForkTurnRunnerOptions) => ForkTurnRunner;
+  onUsage?: (record: ForkUsageRecord) => void;
   onOverlapWarning: (path: string) => Promise<boolean>;
   onBackground: () => void;
   onClose: (
@@ -657,6 +659,7 @@ export class SideChatOverlay implements Component, Focusable {
       isReadOnlyLane: () => this.toolMode === "read-only",
       isReadOnlyTool: (name) => this.readOnlyToolNames.has(name),
       onPhase: (phase) => this.handlePhase(phase),
+      onUsage: options.onUsage,
     };
     this.runner =
       (options.runnerFactory ?? ((opts) => new ForkTurnRunner(opts)))(
