@@ -1,5 +1,22 @@
 # Changelog
 
+## [1.8.0] - 2026-12-05
+
+### Features
+
+- Side-chat usage now reaches the main session: every assistant response the fork produces (errored and aborted ones included) is written through `pi.appendUsage` with kind `btw`, so its tokens and cost appear in the footer totals and the `/session` breakdown. A fallback-served response is attributed to the model that actually answered (`responseModel`), matching pi's own cost grouping.
+- Sync to pi 1.8.0: devDependencies bumped to `^1.8.0`; import surface and internal mirrors re-verified against the new dist.
+
+### Fixes
+
+- Three new retryable provider-failure wordings retry in the side chat (Bedrock's `Throttling error:` prefix, `upstream_error: upstream SSE stream failed`, Gemini's `provider stopped with: malformed_response`) — matching pi-ai 1.8.0's table.
+- `decoded body exceeds <n> bytes` (OpenCode Go request-size limit) classifies as context overflow, matching pi-ai 1.8.0's table.
+
+### Docs-Chore
+
+- Compatibility notes in README pin pi 1.8.0.
+- Add ADR 0022 (pi 1.8.0 sync and `appendUsage` adoption).
+
 ## [1.7.7] - 2026-12-02
 
 ### Fixes
