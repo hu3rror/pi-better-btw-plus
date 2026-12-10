@@ -1175,7 +1175,9 @@ export class SideChatOverlay implements Component, Focusable {
     }
     const items: SelectItem[] = choices.map((choice) => ({
       value: modelKey(choice.model),
-      label: choice.model.id,
+      label: choice.model.label
+        ? `${choice.model.id} · ${choice.model.label}`
+        : choice.model.id,
       description:
         modelRegistry.getProviderDisplayName?.(choice.model.provider) ??
         choice.model.provider,

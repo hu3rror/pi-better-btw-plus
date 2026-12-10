@@ -22,8 +22,10 @@ export interface ModelChoice {
 /**
  * Build the pickable model list (D6):
  * - scoped models win when the session configured any (`--models` /
- *   `enabledModels`); an empty scoped set falls back to the available
- *   catalogue;
+ *   `enabledModels`), in the order the session configured them; an empty
+ *   scoped set falls back to the available catalogue in pi's `--list-models`
+ *   order (provider, then `rank`, then id) so a copy pi demotes, such as a
+ *   llama.cpp cache copy of a preset, sorts below its original;
  * - models without configured auth are dropped outright ("只显示"而非置灰 —
  *   choices that would inevitably fail are absent, not disabled).
  */
@@ -35,7 +37,14 @@ export function buildModelChoices(
   const source: ModelChoice[] =
     scoped.length > 0
       ? scoped.map((s) => ({ model: s.model, thinkingLevel: s.thinkingLevel }))
-      : available.map((model) => ({ model }));
+      : [...available]
+          .sort(
+            (a, b) =>
+              a.provider.localeCompare(b.provider) ||
+              (a.rank ?? 0) - (b.rank ?? 0) ||
+              a.id.localeCompare(b.id),
+          )
+          .map((model) => ({ model }));
   return source.filter((choice) => hasAuth(choice.model));
 }
 

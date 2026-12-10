@@ -40,6 +40,7 @@ function makeModel(
   id: string,
   reasoning = true,
   thinkingLevelMap?: Record<string, string | null>,
+  extra?: Partial<Model<any>>,
 ): Model<any> {
   return {
     id,
@@ -53,6 +54,7 @@ function makeModel(
     cost: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0 },
     contextWindow: 128000,
     maxTokens: 8192,
+    ...extra,
   };
 }
 
@@ -152,6 +154,27 @@ describe("buildModelChoices", () => {
     expect(choices.map((ch) => ch.model.id)).toEqual(["a", "b", "c"]);
   });
 
+  test("fallback is ordered by provider, then rank, then id", () => {
+    const unsorted = [
+      makeModel("zeta", true, undefined, { provider: "llama", rank: 1 }),
+      makeModel("alpha", true, undefined, { provider: "llama", rank: 2 }),
+      makeModel("mid", true, undefined, { provider: "acme" }),
+    ];
+    const choices = buildModelChoices([], unsorted, () => true);
+    expect(choices.map((ch) => ch.model.id)).toEqual(["mid", "zeta", "alpha"]);
+  });
+
+  test("scoped order is preserved, not re-sorted by rank", () => {
+    const ranked = makeModel("ranked", true, undefined, { rank: 5 });
+    const plain = makeModel("plain");
+    const choices = buildModelChoices(
+      [makeScoped(ranked), makeScoped(plain)],
+      [plain, ranked],
+      () => true,
+    );
+    expect(choices.map((ch) => ch.model.id)).toEqual(["ranked", "plain"]);
+  });
+
   test("models without configured auth are dropped from both sources", () => {
     const scoped = buildModelChoices(
       [makeScoped(a), makeScoped(b)],
@@ -229,6 +252,19 @@ describe("side-chat-overlay model picker", () => {
     expect(stripped.some((l: string) => l.includes("model-a"))).toBe(true);
     expect(stripped.some((l: string) => l.includes("Select model"))).toBe(true);
     expect(stripped.some((l: string) => l.includes("↑/↓ select"))).toBe(true);
+  });
+
+  test("a model's label renders next to its id, and only then", () => {
+    const labelled = makeModel("gemma-3-12b", true, undefined, { label: "preset" });
+    const overlay = makeOverlay({
+      modelRegistry: makeRegistry([modelA, labelled], ["model-a", "gemma-3-12b"]),
+    });
+    overlay.handleInput(CTRL_L);
+    const items = picker(overlay).filteredItems;
+    expect(items.map((i: any) => i.label)).toEqual([
+      "gemma-3-12b · preset",
+      "model-a",
+    ]);
   });
 
   test("the list uses scoped models when configured, else the catalogue", () => {
