@@ -1,5 +1,21 @@
 # Changelog
 
+## [1.9.0] - 2026-12-10
+
+### Features
+
+- Sync to pi 1.9.0: devDependencies bumped to `^1.9.0`; import surface and internal mirrors re-verified against the new dist.
+- The fork model picker (`Ctrl+L`) shows each model's `label` next to its id (`gemma-3-12b · preset`) and lists the catalogue in `--list-models` order — provider, then `rank`, then id — so pi's demoted entries (a llama.cpp cache copy, a preset's draft model) sort below their original. Scoped lists (`--models` / `enabledModels`) keep their configured order.
+
+### Fixes
+
+- Three Google AI Ultra plan limits no longer retry in the side chat — a monthly or daily allowance hit, the `Monthly Google AI Ultra allowance reached` wording, and a model the plan excludes — they now end the turn as final errors, matching pi-ai 1.9.0's non-retryable table.
+
+### Docs-Chore
+
+- Compatibility notes in README pin pi 1.9.0.
+- Add ADR 0023 (pi 1.9.0 sync and the `label` / `rank` adoption).
+
 ## [1.8.0] - 2026-12-05
 
 ### Features
