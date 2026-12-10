@@ -162,6 +162,9 @@ describe("classifyRetryable", () => {
       "subscription_sharing_workplace_individual_usage_limit_exceeded",
       '{"error":{"code":"1308","message":"Your account has reached its usage limit"}}',
       '{"code":1308,"message":"usage limit reached"}',
+      "You have reached your monthly Google AI Ultra allowance",
+      "Monthly Google AI Ultra allowance reached",
+      "429 model gemini-4-hydrogen is not available on the Google AI Ultra plan",
     ];
     for (const message of nonRetryable) {
       expect(classifyRetryable(err(message))).toBe(false);
