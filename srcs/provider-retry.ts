@@ -11,9 +11,9 @@
  * with the pre-agreed reason to not port pi's backoff algorithm or deep-import
  * `dist/utils/provider-retry.js`). The `??` fallback order mirrors pi-coding-
  * agent `dist/core/sdk.js` streamFn wiring verbatim (`buildRequestOptions`
- * L194-203, `streamFn` L261-262):
+ * L185-204, retry chain L192-195, `identity` L197, `streamFn` L256-257):
  * `options?.X ?? providerRetrySettings.X` — explicit caller options win.
- * pi's `buildRequestOptions` also injects `identity` (L205) and a
+ * pi's `buildRequestOptions` also injects `identity` (L197) and a
  * `transformHeaders` hook; neither is part of the retry-key chain the fork
  * mirrors, so the fork does not reproduce them.
  *

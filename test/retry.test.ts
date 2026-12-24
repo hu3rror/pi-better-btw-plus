@@ -112,6 +112,7 @@ describe("classifyRetryable", () => {
       "provider finish_reason: error",
       "provider stopped with: error",
       "provider stopped with: malformed_response",
+      "schema_enforcement_failed",
       "Throttling error: Too many tokens, please wait before trying again.",
       "Provider returned an empty response",
       "Upstream error from Relace: The model stopped before completing the response.",

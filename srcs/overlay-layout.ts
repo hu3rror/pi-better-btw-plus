@@ -242,7 +242,7 @@ export function computeChatGeometry(
 ): ChatGeometry {
   // Frame's own height: header (FRAME_HEADER_LINES) + messages + editor +
   // footer chrome (separator + hints + bottom border). pi resolves row/col with
-  // the rendered overlay height (tui.js L984); for the fixed top-center
+  // the rendered overlay height (tui.js L1353); for the fixed top-center
   // LAYOUT the exact estimate cannot change the result (row pins to marginTop,
   // col centers on width), so this only stands in for that second call.
   const frameHeight = msgHeight + editorHeight + FRAME_HEADER_LINES * 2;
@@ -277,7 +277,7 @@ export function computeSideChatHeight(rows: number): number {
  * The maxHeight comes from the same percent+clamp branch as resolveLayout
  * (resolveOverlayMaxHeight) — the overlay no longer keeps its own copy; pi
  * itself clamps the rendered overlay to maxHeight at composition time
- * (tui.js L864), so the band is lastRenderHeight capped by maxHeight.
+ * (tui.js L1349-1350), so the band is lastRenderHeight capped by maxHeight.
  */
 export function computeOverlayViewport(
   termRows: number,
