@@ -1,5 +1,20 @@
 # Changelog
 
+## [1.11.0] - 2026-12-24
+
+### Features
+
+- Sync to pi 1.11.0: devDependencies bumped to `^1.11.0`; import surface and internal mirrors re-verified against the new dist.
+
+### Fixes
+
+- Assistant errors with `schema_enforcement_failed` now retry in the side chat — matching pi-ai 1.11.0's retryable table — instead of ending the turn immediately.
+
+### Docs-Chore
+
+- Compatibility notes in README pin pi 1.11.0.
+- Add ADR 0024 (pi 1.11.0 sync, retryable schema pattern, seam line references).
+
 ## [1.9.0] - 2026-12-10
 
 ### Features
