@@ -1,5 +1,16 @@
 # Changelog
 
+## [1.12.0] - 2026-12-26
+
+### Features
+
+- Sync to pi 1.12.0: devDependencies bumped to `^1.12.0`; import surface and internal mirrors re-verified against the new dist.
+
+### Docs-Chore
+
+- Compatibility notes in README pin pi 1.12.0.
+- Add ADR 0025 (pi 1.12.0 sync and seam re-verification).
+
 ## [1.11.0] - 2026-12-24
 
 ### Features
